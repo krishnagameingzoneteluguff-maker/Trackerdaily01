@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GrindTracker Pro</title>
+
+<style>
+body { margin:0; font-family:sans-serif; background:#0f172a; color:white; }
+
+header {
+  background:#020617;
+  padding:15px;
+  display:flex;
+  align-items:center;
+}
+
+.menu-btn {
+  font-size:22px;
+  cursor:pointer;
+  margin-right:10px;
+}
+
+.sidebar {
+  position:fixed;
+  top:0;
+  left:-250px;
+  width:250px;
+  height:100%;
+  background:#020617;
+  padding:20px;
+  transition:.3s;
+}
+
+.sidebar a {
+  display:block;
+  margin:15px 0;
+  color:white;
+  text-decoration:none;
+}
+
+.container { padding:15px; }
+
+.card {
+  background:#1e293b;
+  padding:15px;
+  border-radius:12px;
+  margin-bottom:15px;
+}
+
+input, select, button {
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:10px;
+}
+
+button { background:#22c55e; color:white; }
+
+.log {
+  background:#020617;
+  padding:10px;
+  margin-top:10px;
+  border-radius:10px;
+}
+
+.time { color:#38bdf8; }
+
+.date-title {
+  color:#facc15;
+  margin-top:15px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<span class="menu-btn" onclick="toggleMenu()">☰</span>
+<span>🔥 GrindTracker</span>
+</header>
+
+<div class="sidebar" id="menu">
+<a onclick="showPage('daily')">📅 Daily</a>
+<a onclick="showPage('future')">🚀 Future</a>
+</div>
+
+<div class="container">
+
+<div id="dailyPage">
+<div class="card">
+<h3 id="today"></h3>
+
+<input type="time" id="start">
+<select id="startampm">
+  <option>AM</option>
+  <option>PM</option>
+</select>
+
+<input type="time" id="end">
+<select id="endampm">
+  <option>AM</option>
+  <option>PM</option>
+</select>
+
+<input type="text" id="task" placeholder="What did you do?">
+
+<button onclick="addTask()">Add Task</button>
+</div>
+
+<div class="card">
+<h3>📅 History</h3>
+<div id="logs"></div>
+</div>
+</div>
+
+<div id="futurePage" style="display:none;">
+<div class="card">
+<input type="date" id="fdate">
+<input type="text" id="fplan" placeholder="Future plan">
+<button onclick="addFuture()">Add Plan</button>
+</div>
+
+<div class="card" id="futureLogs"></div>
+</div>
+
+</div>
+
+<script>
+
+let today = new Date().toDateString();
+document.getElementById("today").innerText = today;
+
+let data = JSON.parse(localStorage.getItem("data")) || {};
+let future = JSON.parse(localStorage.getItem("future")) || {};
+
+function convertTo24(time,ampm){
+  let [h,m]=time.split(":").map(Number);
+
+  if(ampm==="PM" && h!==12) h+=12;
+  if(ampm==="AM" && h===12) h=0;
+
+  return h+":"+m.toString().padStart(2,'0');
+}
+
+function format12(time){
+  let [h,m]=time.split(":").map(Number);
+  let ampm = h>=12?"PM":"AM";
+  let hr = h%12 || 12;
+  return hr+":"+m.toString().padStart(2,'0')+" "+ampm;
+}
+
+function addTask(){
+  let s = convertTo24(start.value,startampm.value);
+  let e = convertTo24(end.value,endampm.value);
+  let t = task.value;
+
+  if(!s||!e||!t) return alert("Fill all");
+
+  if(!data[today]) data[today]=[];
+
+  data[today].push({s,e,t});
+
+  localStorage.setItem("data",JSON.stringify(data));
+  display();
+}
+
+function display(){
+  logs.innerHTML="";
+
+  for(let d in data){
+    logs.innerHTML += `<div class="date-title">${d}</div>`;
+
+    data[d].forEach(x=>{
+      logs.innerHTML += `
+      <div class="log">
+        <div class="time">${format12(x.s)} - ${format12(x.e)}</div>
+        <div>${x.t}</div>
+      </div>`;
+    });
+  }
+}
+
+function addFuture(){
+  let d=fdate.value;
+  let p=fplan.value;
+
+  if(!d||!p) return alert("Fill");
+
+  if(!future[d]) future[d]=[];
+  future[d].push(p);
+
+  localStorage.setItem("future",JSON.stringify(future));
+  showFuture();
+}
+
+function showFuture(){
+  futureLogs.innerHTML="";
+
+  for(let d in future){
+    futureLogs.innerHTML+=`<div class="date-title">${d}</div>`;
+    future[d].forEach(x=>{
+      futureLogs.innerHTML+=`<div class="log">${x}</div>`;
+    });
+  }
+}
+
+function toggleMenu(){
+  menu.style.left = menu.style.left==="0px"?"-250px":"0px";
+}
+
+function showPage(p){
+  dailyPage.style.display = p==="daily"?"block":"none";
+  futurePage.style.display = p==="future"?"block":"none";
+  toggleMenu();
+}
+
+display();
+showFuture();
+
+</script>
+
+</body>
+</html>
